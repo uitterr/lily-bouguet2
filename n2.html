@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Happy Birthday Nawaf</title>
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:'Pacifico',cursive}
+  #card-wrap{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 50% 40%,#2a1745,#07030d 70%);transition:opacity 1s ease,visibility 1s}
+  #card-wrap.hide{opacity:0;visibility:hidden}
+  .card{width:min(82vw,340px);aspect-ratio:3/4;perspective:1200px;cursor:pointer;animation:float 3s ease-in-out infinite}
+  @keyframes float{50%{transform:translateY(-10px)}}
+  .inner{position:relative;width:100%;height:100%;transition:transform 1s ease;transform-style:preserve-3d}
+  .card.open .inner{transform:scale(1.08)}
+  .face{position:absolute;inset:0;border-radius:18px;backface-visibility:hidden;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center;box-shadow:0 20px 60px rgba(170,120,255,.35)}
+  .front{background:linear-gradient(160deg,#efe5ff,#c3a5f2);color:#5b2fa0;border:3px solid #fff7}
+  .front h1{margin:10px 0 0;font-size:2.1rem;font-weight:400;line-height:1.3}
+  .front h2{margin:6px 0 0;font-size:3rem;font-weight:400;color:#8a4fd6}
+  .front .em{font-size:3rem}
+  .front small{position:absolute;bottom:18px;font-family:sans-serif;font-size:.85rem;opacity:.75}
+  #hint{position:fixed;bottom:22px;left:0;right:0;text-align:center;color:#c3a5f2;font-size:1.4rem;
+    opacity:0;transition:opacity 2s 1.2s;pointer-events:none;z-index:5}
+  #hint.show{opacity:1}
+  .petal{position:fixed;top:-30px;width:12px;height:16px;background:#c3a5f2;border-radius:70% 0 70% 0;opacity:.8;
+    animation:fall linear forwards;z-index:11;pointer-events:none}
+  @keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+</style>
+<script type="importmap">
+{"imports":{
+ "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+ "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+
+<div id="card-wrap">
+  <div class="card" id="card">
+    <div class="inner">
+      <div class="face front">
+        <div class="em">🎂</div>
+        <h1>Happy Birthday</h1>
+        <h2>Nawaf</h2>
+        <small>اضغط لفتح الهدية 💐</small>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="hint">Happy Birthday Nawaf 💜</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ---------- الكارد ---------- */
+const wrap = document.getElementById('card-wrap');
+const card = document.getElementById('card');
+card.addEventListener('click', () => {
+  card.classList.add('open');
+  for (let i = 0; i < 30; i++) {
+    const p = document.createElement('div');
+    p.className = 'petal';
+    p.style.left = Math.random() * 100 + 'vw';
+    p.style.animationDuration = 3 + Math.random() * 4 + 's';
+    p.style.animationDelay = Math.random() * 1.5 + 's';
+    p.style.background = ['#c3a5f2', '#8a4fd6', '#efe5ff'][i % 3];
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 9000);
+  }
+  setTimeout(() => { wrap.classList.add('hide'); document.getElementById('hint').classList.add('show'); }, 600);
+});
+
+/* ---------- أدوات ---------- */
+let seed = 7;
+const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+  let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const pick = a => a[Math.floor(rnd() * a.length)];
+const vox = new Map();
+const put = (x, y, z, c) => vox.set(Math.round(x) + ',' + Math.round(y) + ',' + Math.round(z), c);
+const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const norm = a => { const l = Math.hypot(...a); return a.map(v => v / l); };
+
+/* ---------- الإعدادات ---------- */
+const CONE_BOTTOM = 14, CONE_TOP = 46;
+const coneR = y => 3 + (y - CONE_BOTTOM) * (17 / (CONE_TOP - CONE_BOTTOM));
+const C = [0, 46, 0], R = 20;
+
+/* السيقان */
+for (let y = 0; y <= CONE_BOTTOM + 2; y++)
+  for (let x = -4; x <= 4; x++) for (let z = -4; z <= 4; z++)
+    if (Math.hypot(x, z) <= 3.4)
+      put(x, y, z, y < 2 ? '#b6dd8a' : pick(['#4f9a3a', '#5aa63f', '#468c33']));
+
+/* رأس الباقة: زهور صغيرة + ورق أخضر */
+for (let x = -R; x <= R; x++) for (let y = C[1] - 3; y <= C[1] + R; y++) for (let z = -R; z <= R; z++) {
+  const d = Math.hypot(x, y - C[1], z) / R;
+  if (d > 1 || d < 0.6) continue;
+  const white = rnd() < (d > 0.8 ? 0.6 : 0.3);
+  put(x, y, z, white ? pick(['#ffffff', '#f3ebfc', '#dccaf0']) : pick(['#5da03a', '#78b552', '#4d8f33']));
+}
+
+/* ورق التغليف (بنفسجي فاتح) */
+for (let y = CONE_BOTTOM; y <= CONE_TOP; y++) {
+  const r = coneR(y);
+  for (let x = -r - 1; x <= r + 1; x++) for (let z = -r - 1; z <= r + 1; z++) {
+    const d = Math.hypot(x, z);
+    if (d <= r && d >= r - 1.8) put(x, y, z, pick(['#e3d4f5', '#d6c2f0', '#ece0fa', '#dccaf2']));
+  }
+}
+
+/* الشريطة والفيونكة */
+const rb = '#8a4fd6', rbDark = '#6b3fb0', yb = 28, zf = coneR(yb) + 2;
+for (let y = yb - 1; y <= yb + 1; y++) {
+  const r = coneR(y);
+  for (let x = -r - 2; x <= r + 2; x++) for (let z = -r - 2; z <= r + 2; z++) {
+    const d = Math.hypot(x, z);
+    if (d <= r + 1.6 && d >= r - 1) put(x, y, z, rb);
+  }
+}
+for (const side of [-1, 1]) {
+  for (let a = 0; a < Math.PI * 2; a += 0.05)
+    for (let th = 0; th < 2; th++)
+      put(side * 8 + Math.cos(a) * 7, yb + 1 + Math.sin(a) * 4.5, zf + th, rbDark);
+  for (let x = 0; x <= 7; x++) for (let y = -3; y <= 4; y++)
+    put(side * (3 + x), yb + 1 + y, zf, rb);
+}
+for (let x = -2; x <= 2; x++) for (let y = -2; y <= 3; y++) for (let z = 0; z <= 2; z++)
+  put(x, yb + y, zf + z, rbDark);
+for (const side of [-1, 1])
+  for (let t = 0; t <= 1; t += 0.02) {
+    const y = yb - 2 - t * 15;
+    for (let w = 0; w < 3; w++) put(side * (1 + t * 7) + side * w * 0.5, y, coneR(y) + 2, rb);
+  }
+
+/* زهرة الليلي (بنفسجي) */
+function lily(c, n, L, rot) {
+  n = norm(n);
+  const h = Math.abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+  const u = norm(cross(n, h)), v = cross(n, u);
+  for (let i = 0; i < 6; i++) {
+    const a = rot + i * Math.PI / 3;
+    const d = [0, 1, 2].map(k => Math.cos(a) * u[k] + Math.sin(a) * v[k]);
+    const s = cross(n, d);
+    for (let t = 0; t <= 1; t += 0.025) {
+      const w = (0.6 + 2.6 * Math.sin(Math.PI * Math.min(1, t * 1.05 + 0.05))) * (L / 9);
+      const lift = Math.sin(t * Math.PI * 0.9) * L * 0.12 - t * t * L * 0.28;
+      for (let k = -w; k <= w; k += 0.5) {
+        const f = Math.abs(k) / w;
+        let col = t < 0.18 ? '#e3e9a8' : f < 0.28 ? '#6a2fb0' : f < 0.7 ? '#a77be8' : '#d9c6f5';
+        if (t > 0.8 && f > 0.5) col = '#e4d6f8';
+        for (let th = 0; th < 2; th++)
+          put(c[0] + d[0]*t*L + s[0]*k + n[0]*(lift + th*0.8),
+              c[1] + d[1]*t*L + s[1]*k + n[1]*(lift + th*0.8),
+              c[2] + d[2]*t*L + s[2]*k + n[2]*(lift + th*0.8), col);
+      }
+    }
+  }
+  for (let j = 0; j < 6; j++) {
+    const a = j * Math.PI / 3 + 0.5;
+    const d = [0, 1, 2].map(k => Math.cos(a) * u[k] + Math.sin(a) * v[k]);
+    for (let t = 0; t <= 1; t += 0.05) {
+      const p = [0, 1, 2].map(k => c[k] + n[k] * t * L * 0.7 + d[k] * t * L * 0.28);
+      put(p[0], p[1], p[2], t > 0.88 ? '#d9a441' : '#cfe39a');
+      if (t > 0.88) put(p[0] + 1, p[1], p[2], '#d9a441');
+    }
+  }
+}
+const lilies = [
+  { n: [0.35, 0.55, 0.75], L: 10, rot: 0.2 },
+  { n: [-0.65, 0.45, 0.6],  L: 9,  rot: 0.7 },
+  { n: [0.85, 0.35, 0.3],   L: 8,  rot: 0.4 },
+  { n: [-0.1, 0.95, 0.15],  L: 8,  rot: 0.1 },
+  { n: [0.05, 0.3, 0.95],   L: 11, rot: 0.9 },
+  { n: [-0.9, 0.25, -0.1],  L: 7,  rot: 0.5 },
+];
+for (const l of lilies) {
+  const n = norm(l.n);
+  lily([C[0] + n[0] * 17, C[1] + n[1] * 17, C[2] + n[2] * 17], n, l.L, l.rot);
+}
+
+/* ---------- العرض ---------- */
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000000);
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 1, 1000);
+camera.position.set(0, 45, innerWidth < innerHeight ? 150 : 115);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.AmbientLight(0xffffff, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+sun.position.set(40, 90, 80); scene.add(sun);
+
+const keys = [...vox.keys()];
+const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial(), keys.length);
+const m = new THREE.Matrix4(), col = new THREE.Color();
+keys.forEach((k, i) => {
+  const [x, y, z] = k.split(',').map(Number);
+  m.setPosition(x, y, z); mesh.setMatrixAt(i, m);
+  mesh.setColorAt(i, col.set(vox.get(k)).offsetHSL(0, 0, (rnd() - 0.5) * 0.05));
+});
+scene.add(mesh);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 32, 0);
+controls.enableDamping = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 1.2;
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+</script>
+</body>
+</html>
